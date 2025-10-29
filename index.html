@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Pebble: Your Inner Guide</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Tone.js for soundscapes (optional, for future expansion) -->
+    <script src="https://cdn.jsdelivr.net/npm/tone@14.7.72/build/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.5s ease;
+        }
+        /* Custom scrollbar for better look */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: var(--primary-color-500);
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background-color: transparent;
+        }
+        /* Breathing circle styling for JS control (Zen Pebble effect) */
+        .breathing-circle {
+            transition: transform 4s ease-in-out, background-color 0.5s, box-shadow 0.5s;
+            transform: scale(0.8);
+            box-shadow: 0 0 0 10px rgba(79, 192, 192, 0.4); /* Soft initial glow */
+        }
+        .breathing-circle.expand {
+            box-shadow: 0 0 0 25px rgba(79, 192, 192, 0.6); /* Expanded glow */
+        }
+
+        /* Full height for mobile experience */
+        #app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body class="bg-teal-50">
+    <div id="app-container" class="max-w-4xl mx-auto shadow-2xl rounded-2xl overflow-hidden">
+        
+        <!-- Header (Adaptive) -->
+        <header id="app-header" class="p-4 shadow-md transition-colors duration-500 bg-teal-600 text-white flex justify-between items-center z-10 sticky top-0">
+            <h1 class="text-2xl font-bold">Zen Pebble: Inner Guide</h1>
+            <button id="mood-indicator" class="text-lg p-1 rounded-full bg-white text-teal-600 shadow-lg transition-all duration-500">😌</button>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="content-area" class="flex-grow p-4 custom-scrollbar overflow-y-auto" style="padding-bottom: 6rem;">
+            <!-- Content will be rendered here -->
+            <p class="text-center text-gray-500 mt-20" id="loading-message">Connecting to your inner world...</p>
+        </main>
+
+        <!-- Loading Indicator for AI -->
+        <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+            <div class="bg-white p-4 rounded-xl shadow-2xl flex items-center space-x-3">
+                <svg class="animate-spin h-5 w-5 text-teal-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span id="loading-text" class="text-gray-700">Your Inner Guide is reflecting...</span>
+            </div>
+        </div>
+
+        <!-- Mobile Bottom Navigation (Persistent Panel) -->
+        <nav id="nav-bar" class="fixed bottom-0 left-0 right-0 max-w-4xl mx-auto bg-white border-t border-gray-200 shadow-2xl flex justify-around p-2 z-20">
+            <button onclick="navigate('Dashboard')" class="nav-item text-gray-600 p-2 rounded-lg transition-colors hover:text-teal-600 flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-10v10a1 1 0 001 1h3M14 10V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5m-4 5h8m-4 0v-4" /></svg>
+                <span class="text-xs">Home</span>
+            </button>
+            <button onclick="navigate('Conversations')" class="nav-item text-gray-600 p-2 rounded-lg transition-colors hover:text-teal-600 flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 4v-4z" /></svg>
+                <span class="text-xs">Chat</span>
+            </button>
+            <button onclick="navigate('HealingCorner')" class="nav-item text-gray-600 p-2 rounded-lg transition-colors hover:text-teal-600 flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                <span class="text-xs">Reflect</span>
+            </button>
+            <button onclick="navigate('Breather')" class="nav-item text-gray-600 p-2 rounded-lg transition-colors hover:text-teal-600 flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                <span class="text-xs">Pebble</span>
+            </button>
+            <button onclick="navigate('MindBrain')" class="nav-item text-gray-600 p-2 rounded-lg transition-colors hover:text-teal-600 flex flex-col items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13M3.35 18.283A9.917 9.917 0 0112 11c3.968 0 7.394 1.95 9.096 4.966M21 12c-2.485 0-4.708.974-6.364 2.56L12 18l-2.636-3.44C7.708 12.974 5.485 12 3 12h18z" /></svg>
+                <span class="text-xs">Wisdom</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Set log level to Debug for visibility
+        setLogLevel('Debug');
+
+        // Global variables for Firebase
+        window.app;
+        window.db;
+        window.auth;
+        window.userId = null;
+        window.chatHistory = [];
+        window.moodLogs = [];
+        window.currentMood = 'Calm'; // Default mood
+        
+        // --- FIREBASE INITIALIZATION & AUTH ---
+        
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'zen-pebble-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        const loadingMessage = document.getElementById('loading-message');
+        if (loadingMessage) loadingMessage.remove(); // Remove initial message now
+
+        if (firebaseConfig) {
+            window.app = initializeApp(firebaseConfig);
+            window.db = getFirestore(window.app);
+            window.auth = getAuth(window.app);
+            
+            // Core Auth Listener
+            onAuthStateChanged(window.auth, async (user) => {
+                if (user) {
+                    window.userId = user.uid;
+                    console.log("User authenticated:", window.userId);
+                    // Start listening for data once user is ready
+                    setupDataListeners(window.db, window.userId, appId);
+                    // Initial navigation to Dashboard
+                    window.navigate('Dashboard');
+                } else {
+                    console.log("No user signed in. Attempting sign-in...");
+                    try {
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(window.auth, initialAuthToken);
+                        } else {
+                            // Anonymous sign-in for unauthenticated sessions
+                            await signInAnonymously(window.auth);
+                        }
+                    } catch (error) {
+                        console.error("Auth error:", error);
+                    }
+                }
+            });
+        } else {
+            console.error("Firebase configuration is missing. Data persistence will not work.");
+            // Allow app to run in a non-persistent mode
+            window.navigate('Dashboard');
+        }
+        
+        // --- FIREBASE DATA LISTENERS & HELPERS ---
+        
+        window.getPrivateCollectionPath = (collectionName) => {
+            if (!window.userId) return null;
+            return `artifacts/${appId}/users/${window.userId}/${collectionName}`;
+        };
+        
+        function setupDataListeners(db, userId, appId) {
+            // 1. Listen for Chat History
+            const chatDocRef = doc(db, window.getPrivateCollectionPath('chat_history'), 'main_chat');
+            onSnapshot(chatDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    window.chatHistory = docSnap.data().messages || [];
+                } else {
+                    window.chatHistory = [];
+                    // Create the document if it doesn't exist
+                    setDoc(chatDocRef, { messages: [] }, { merge: true }).catch(e => console.error("Error setting initial chat doc:", e));
+                }
+                if (window.currentView === 'Conversations') {
+                    window.renderConversations();
+                }
+            }, (error) => console.error("Error listening to chat history:", error));
+
+            // 2. Listen for Mood Logs
+            const moodLogsColRef = collection(db, window.getPrivateCollectionPath('mood_logs'));
+            onSnapshot(moodLogsColRef, (snapshot) => {
+                window.moodLogs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // Sort by timestamp in memory (latest first)
+                window.moodLogs.sort((a, b) => (b.timestamp?.toDate() || 0) - (a.timestamp?.toDate() || 0));
+                
+                // Set current mood based on the latest entry
+                if (window.moodLogs.length > 0) {
+                    const latestMood = window.moodLogs[0].mood;
+                    if (window.currentMood !== latestMood) {
+                         window.currentMood = latestMood;
+                         window.applyMoodTheme(latestMood);
+                    }
+                }
+                
+                if (window.currentView === 'HealingCorner') {
+                    window.renderHealingCorner();
+                }
+                if (window.currentView === 'Dashboard') {
+                    window.renderDashboard();
+                }
+
+            }, (error) => console.error("Error listening to mood logs:", error));
+        }
+
+        // Expose functions globally for access from the rest of the script
+        window.setDoc = setDoc;
+        window.doc = doc;
+        window.collection = collection;
+        window.addDoc = addDoc;
+        window.serverTimestamp = serverTimestamp;
+    </script>
+
+    <script>
+        // --- THEME AND MOOD ADAPTIVE UI ---
+
+        const THEMES = {
+            'Calm': { primary: 'teal-600', secondary: 'teal-50', accent: 'blue-400', emoji: '😌', colorCode: 'teal' },
+            'Anxious': { primary: 'rose-600', secondary: 'rose-100', accent: 'red-400', emoji: '😟', colorCode: 'rose' },
+            'Overwhelmed': { primary: 'purple-600', secondary: 'purple-100', accent: 'pink-400', emoji: '🤯', colorCode: 'purple' },
+            'Joyful': { primary: 'amber-600', secondary: 'amber-100', accent: 'yellow-400', emoji: '😊', colorCode: 'amber' },
+            'Neutral': { primary: 'gray-700', secondary: 'gray-100', accent: 'teal-400', emoji: '😐', colorCode: 'gray' }
+        };
+
+        window.applyMoodTheme = (mood) => {
+            const theme = THEMES[mood] || THEMES['Neutral'];
+            const header = document.getElementById('app-header');
+            const body = document.body;
+            const indicator = document.getElementById('mood-indicator');
+
+            // 1. Update Header Colors (Primary)
+            header.className = header.className.replace(/bg-[a-z]+-[0-9]+/g, '').trim() + ` bg-${theme.primary}`;
+            body.className = body.className.replace(/bg-[a-z]+-[0-9]+/g, '').trim() + ` bg-${theme.secondary}`;
+            
+            // 2. Update Mood Indicator
+            indicator.textContent = theme.emoji;
+            indicator.className = indicator.className.replace(/text-[a-z]+-[0-9]+/g, '').trim() + ` text-${theme.primary} text-lg p-1 rounded-full bg-white shadow-lg transition-all duration-500`;
+            
+            // 3. Update CSS Variables for Custom Scrollbar/Elements
+            const colorMap = {
+                'teal': '#0d9488', 'rose': '#e11d48', 'purple': '#9333ea', 'amber': '#f59e0b', 'gray': '#4b5563'
+            };
+            document.documentElement.style.setProperty('--primary-color-500', colorMap[theme.colorCode] || '#0d9488');
+
+            // 4. Update Navigation Bar Colors
+            const navItems = document.querySelectorAll('#nav-bar .nav-item');
+            navItems.forEach(item => {
+                // Clear existing color classes
+                item.classList.remove('text-teal-600', 'text-rose-600', 'text-purple-600', 'text-amber-600', 'text-gray-700', 'font-bold');
+                
+                if (item.getAttribute('onclick').includes(window.currentView)) {
+                    item.classList.add(`text-${theme.primary}`, 'font-bold');
+                } else {
+                    item.classList.add('text-gray-600');
+                }
+            });
+        };
+
+        // --- NAVIGATION AND VIEW RENDERING ---
+
+        window.currentView = 'Dashboard';
+        let breathingCueTimeout = null;
+
+        window.navigate = (view) => {
+            // Stop breathing timer if navigating away from Breather
+            if (window.currentView === 'Breather' && view !== 'Breather') {
+                if (breathingCueTimeout) clearTimeout(breathingCueTimeout);
+                breathingCueTimeout = null;
+                // Ensure visual resets when leaving the tab
+                const visual = document.getElementById('breathing-visual');
+                if (visual) {
+                    visual.style.transitionDuration = '0s';
+                    visual.style.transform = 'scale(0.8)';
+                    visual.classList.remove('expand');
+                    const startBtn = document.getElementById('start-breathing-btn');
+                    if (startBtn) {
+                        startBtn.disabled = false;
+                        startBtn.textContent = 'Start Cycle';
+                    }
+                }
+            }
+
+            if (window.currentView === view) {
+                // If staying on the same view, re-apply theme to ensure nav item is highlighted
+                window.applyMoodTheme(window.currentMood);
+                return;
+            }
+            
+            window.currentView = view;
+            const contentArea = document.getElementById('content-area');
+            contentArea.scrollTop = 0; // Scroll to top on navigation
+
+            // Render the appropriate view
+            switch (view) {
+                case 'Conversations':
+                    window.renderConversations();
+                    break;
+                case 'HealingCorner':
+                    window.renderHealingCorner();
+                    break;
+                case 'Breather':
+                    window.renderBreather();
+                    break;
+                case 'MindBrain':
+                    window.renderMindBrain();
+                    break;
+                case 'Dashboard':
+                default:
+                    window.renderDashboard();
+                    break;
+            }
+            window.applyMoodTheme(window.currentMood); // Re-apply theme to update navigation highlight
+        };
+
+        // --- VIEW IMPLEMENTATIONS ---
+
+        window.renderDashboard = () => {
+            const lastMoodEntry = window.moodLogs.length > 0 ? window.moodLogs[0] : null;
+            const mood = window.currentMood;
+            const theme = THEMES[mood] || THEMES['Neutral'];
+            
+            let moodSummary = "You're starting fresh! Log your first mood in the **Reflect** tab.";
+            if (lastMoodEntry) {
+                 moodSummary = `Your inner world is feeling <span class="font-extrabold text-2xl" style="color: ${THEMES[mood].primary}">${mood}</span> right now.`;
+            }
+            
+            // AI Suggestion based on current mood
+            let suggestion = "Chat with your Inner Guide to set an intention for the day.";
+            if (mood === 'Anxious' || mood === 'Overwhelmed') {
+                suggestion = "Your Inner Guide suggests the **Zen Pebble** breathing exercise to center yourself.";
+            } else if (mood === 'Joyful') {
+                suggestion = "Capture this feeling! Write down three things you're grateful for in **Reflect**.";
+            }
+
+            document.getElementById('content-area').innerHTML = `
+                <div class="space-y-6">
+                    <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2">Your Inner Sanctuary</h2>
+                    
+                    <!-- Mood Summary Widget -->
+                    <div class="p-6 rounded-xl shadow-xl bg-white transition-colors duration-500 border-l-8 border-${theme.primary.split('-')[0]}-500">
+                        <h3 class="text-xl font-semibold mb-2 text-gray-700">The Current Tide</h3>
+                        <p class="text-lg mb-4 text-gray-600">${moodSummary}</p>
+                        <button onclick="navigate('HealingCorner')" class="w-full py-2 px-4 rounded-xl bg-teal-500 text-white font-medium hover:bg-teal-600 transition duration-300 shadow-md">
+                            Check In with Yourself
+                        </button>
+                    </div>
+
+                    <!-- Suggested Activity -->
+                    <div class="p-6 rounded-xl shadow-xl bg-white border-l-8 border-amber-400">
+                        <h3 class="text-xl font-semibold mb-2 text-gray-700">Guidance for Your Day</h3>
+                        <p class="text-gray-600 mb-4">${suggestion}</p>
+                        <div class="flex space-x-3">
+                            <button onclick="navigate('Conversations')" class="flex-1 py-2 rounded-xl bg-amber-400 text-gray-900 font-semibold hover:bg-amber-500 transition duration-300 shadow-md">
+                                Talk to Guide
+                            </button>
+                            <button onclick="navigate('Breather')" class="flex-1 py-2 rounded-xl bg-teal-200 text-teal-800 font-semibold hover:bg-teal-300 transition duration-300 shadow-md">
+                                Deep Breath Now
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inner Wisdom Placeholder -->
+                    <div class="p-6 rounded-xl shadow-lg bg-white">
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">Explore Your Core</h3>
+                        <p class="text-gray-500">Curious about why you feel the way you do? Explore the <span class="font-medium text-teal-500 cursor-pointer" onclick="navigate('MindBrain')">Inner Wisdom</span> tab.</p>
+                    </div>
+                </div>
+            `;
+        };
+
+        window.renderConversations = () => {
+            document.getElementById('content-area').innerHTML = `
+                <div class="flex flex-col h-full">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Chat with Your Inner Guide</h2>
+                    
+                    <!-- Chat Messages Area -->
+                    <div id="chat-box" class="flex-grow overflow-y-auto space-y-4 p-2 custom-scrollbar" style="max-height: calc(100vh - 200px);">
+                        <!-- Initial AI Message -->
+                        <div class="flex justify-start">
+                            <div class="max-w-xs md:max-w-md p-3 rounded-xl shadow-md bg-teal-100 text-gray-800 mr-auto">
+                                Hello. I'm your Zen Pebble, a calm, non-judgmental space for you. How can I guide you today?
+                            </div>
+                        </div>
+                        <!-- Messages will be injected here -->
+                    </div>
+                    
+                    <!-- Input Form -->
+                    <div class="mt-4 pb-4">
+                        <div id="suggestion-bubbles" class="flex flex-wrap gap-2 mb-3">
+                            <!-- AI Suggestion Bubbles injected here -->
+                        </div>
+                        <form id="chat-form" class="flex space-x-3 items-center">
+                            <input type="text" id="chat-input" placeholder="Share your thoughts or ask for guidance..." class="flex-grow p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
+                            <button type="submit" class="p-3 rounded-full text-white bg-teal-500 hover:bg-teal-600 transition duration-300 shadow-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `;
+            
+            window.renderChatMessages();
+            
+            // Attach event listener to the form
+            document.getElementById('chat-form').addEventListener('submit', handleChatSubmit);
+            // Scroll to bottom after rendering
+            const chatBox = document.getElementById('content-area').querySelector('#chat-box');
+            if(chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+        };
+
+        window.renderHealingCorner = () => {
+            const latestMood = window.moodLogs.length > 0 ? window.moodLogs[0] : null;
+            const latestMoodTime = latestMood?.timestamp ? new Date(latestMood.timestamp.toDate()).toLocaleString() : 'N/A';
+            const moodForDisplay = latestMood?.mood || 'Calm';
+            const theme = THEMES[moodForDisplay] || THEMES['Neutral'];
+
+            document.getElementById('content-area').innerHTML = `
+                <div class="space-y-6">
+                    <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2">Reflect & Ground</h2>
+                    
+                    <!-- Mood Tracker -->
+                    <div class="p-5 rounded-xl shadow-lg bg-white">
+                        <h3 class="text-xl font-semibold mb-4 text-gray-700">What is your inner state right now?</h3>
+                        <div id="mood-options" class="grid grid-cols-5 gap-3 mb-6">
+                            ${Object.keys(THEMES).map(mood => {
+                                const moodTheme = THEMES[mood];
+                                return `
+                                    <button onclick="selectMood('${mood}')" class="mood-btn p-3 rounded-xl border-2 border-gray-200 text-center transition duration-200 hover:border-${moodTheme.colorCode}-500" data-mood="${mood}">
+                                        <span class="text-3xl">${moodTheme.emoji}</span>
+                                        <span class="text-xs font-medium block mt-1">${mood}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        <p class="text-sm text-gray-500 mb-4">Latest Check-in: <span class="font-medium">${moodForDisplay}</span> at ${latestMoodTime}</p>
+                    </div>
+                    
+                    <!-- Journal Entry -->
+                    <div class="p-5 rounded-xl shadow-lg bg-white">
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">Inner Journal</h3>
+                        <textarea id="journal-input" rows="4" placeholder="Write it all out—your worries, your joys, your small victories..." class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none"></textarea>
+                        <button onclick="handleJournalSubmit()" class="w-full py-2 mt-3 rounded-xl bg-amber-500 text-gray-900 font-semibold hover:bg-amber-600 transition duration-300 shadow-md">
+                            Save Reflection
+                        </button>
+                        <p id="save-feedback" class="text-sm text-center mt-2 text-transparent transition-colors duration-500">Saved successfully!</p>
+                        
+                        <div class="mt-6 border-t pt-4">
+                            <h4 class="text-lg font-semibold mb-3 text-gray-700">Past Reflections</h4>
+                            <div id="journal-history" class="space-y-3 max-h-60 overflow-y-auto custom-scrollbar">
+                                ${window.moodLogs.map(log => {
+                                    const logTheme = THEMES[log.mood] || THEMES['Neutral'];
+                                    return `
+                                    <div class="p-3 bg-gray-50 rounded-xl border-l-4 border-${logTheme.colorCode}-400">
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="font-bold text-sm">${logTheme.emoji} ${log.mood}</span>
+                                            <span class="text-xs text-gray-500">${new Date(log.timestamp?.toDate()).toLocaleDateString()}</span>
+                                        </div>
+                                        <p class="text-sm text-gray-700">${log.note.substring(0, 100)}${log.note.length > 100 ? '...' : ''}</p>
+                                    </div>
+                                    `
+                                }).join('') || '<p class="text-gray-500">No journal entries yet. Start writing!</p>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            // Re-select the latest mood if available
+            if (latestMood) {
+                 window.selectMood(moodForDisplay, false); // select without re-rendering
+            }
+        };
+        
+        window.renderBreather = () => {
+            const theme = THEMES[window.currentMood] || THEMES['Calm'];
+            
+            document.getElementById('content-area').innerHTML = `
+                <div class="flex flex-col items-center justify-center min-h-[70vh] space-y-8">
+                    <h2 class="text-3xl font-extrabold text-gray-800">The Zen Pebble</h2>
+                    <p class="text-lg text-gray-600">4-4-4-4 Method: **Inhale, Hold, Exhale, Pause** (4 seconds each)</p>
+                    
+                    <div class="relative flex items-center justify-center w-64 h-64">
+                        <div id="breathing-visual" class="breathing-circle w-full h-full rounded-full bg-teal-400">
+                        </div>
+                        <span id="breathing-cue" class="absolute text-3xl font-extrabold text-white select-none shadow-sm">START</span>
+                    </div>
+
+                    <button onclick="startGuidedBreathing()" id="start-breathing-btn" class="py-3 px-8 rounded-full bg-amber-500 text-gray-900 font-semibold hover:bg-amber-600 transition duration-300 shadow-xl">
+                        Start Cycle
+                    </button>
+                    <p class="text-sm text-gray-500">Find your center by following the pebble's rhythm.</p>
+                </div>
+            `;
+            
+            // Set the initial visual transition property for smooth JS control
+            const visual = document.getElementById('breathing-visual');
+            if (visual) {
+                visual.style.transition = 'transform 4s ease-in-out';
+                visual.style.transform = 'scale(0.8)';
+            }
+        };
+        
+        window.renderMindBrain = () => {
+            document.getElementById('content-area').innerHTML = `
+                <div class="space-y-6">
+                    <h2 class="text-3xl font-extrabold text-gray-800 border-b pb-2">Inner Wisdom Modules</h2>
+                    
+                    <p class="text-gray-600">Understand the 'why' behind your feelings and actions. Click to explore a concept with your Inner Guide.</p>
+
+                    <!-- The Alarm System -->
+                    <div class="p-5 rounded-xl shadow-lg bg-white border-l-4 border-rose-500">
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">The Alarm System (Amygdala)</h3>
+                        <p class="text-gray-600 mb-4">This part of your brain is a swift, powerful alarm for perceived threats. It often triggers **anxiety** and the **fight/flight response** before your rational mind catches up.</p>
+                        <button onclick="handleMindBrainAction('The Alarm System (Amygdala)', 'The emotional alarm system')" class="py-2 px-4 rounded-xl bg-teal-500 text-white font-medium hover:bg-teal-600 transition duration-300">
+                            Connect to My Feelings
+                        </button>
+                    </div>
+
+                    <!-- The Joy Seeker -->
+                    <div class="p-5 rounded-xl shadow-lg bg-white border-l-4 border-amber-500">
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">The Joy Seeker (Dopamine)</h3>
+                        <p class="text-gray-600 mb-4">This chemical doesn't just register pleasure—it drives **motivation** and the desire for reward. Learn how to use it to fuel your **goals** and **positive habits**.</p>
+                        <button onclick="handleMindBrainAction('The Joy Seeker (Dopamine)', 'The motivation chemical')" class="py-2 px-4 rounded-xl bg-teal-500 text-white font-medium hover:bg-teal-600 transition duration-300">
+                            Connect to My Feelings
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- CORE APPLICATION LOGIC ---
+        
+        // --- JOURNALING/MOOD LOGIC ---
+        let selectedMood = null;
+        window.selectMood = (mood, shouldReRender = true) => {
+            selectedMood = mood;
+            
+            // Only update the UI if the current view is HealingCorner
+            if (shouldReRender && window.currentView === 'HealingCorner') {
+                const theme = THEMES[mood] || THEMES['Neutral'];
+                // Reset all button styles
+                document.querySelectorAll('.mood-btn').forEach(btn => {
+                    btn.classList.remove('border-4', 'border-teal-500', 'border-rose-500', 'border-purple-500', 'border-amber-500', 'border-gray-500');
+                });
+                // Apply selection style to the current button
+                const selectedBtn = document.querySelector(`.mood-btn[data-mood='${mood}']`);
+                if (selectedBtn) {
+                    selectedBtn.classList.add('border-4', `border-${theme.colorCode}-500`);
+                }
+            }
+        };
+
+        window.handleJournalSubmit = async () => {
+            if (!window.userId) return console.error("User not authenticated for submission.");
+
+            const note = document.getElementById('journal-input')?.value.trim();
+            const moodToSave = selectedMood || (window.moodLogs[0]?.mood || 'Calm');
+            const feedbackEl = document.getElementById('save-feedback');
+
+            if (!note) {
+                if (feedbackEl) {
+                    feedbackEl.textContent = 'Please write your journal entry first.';
+                    feedbackEl.classList.remove('text-transparent', 'text-green-500');
+                    feedbackEl.classList.add('text-rose-500');
+                    setTimeout(() => feedbackEl.classList.replace('text-rose-500', 'text-transparent'), 3000);
+                }
+                return;
+            }
+            
+            const moodLogData = {
+                mood: moodToSave,
+                note: note,
+                timestamp: window.serverTimestamp()
+            };
+
+            try {
+                await window.addDoc(window.collection(window.db, window.getPrivateCollectionPath('mood_logs')), moodLogData);
+                document.getElementById('journal-input').value = '';
+                selectedMood = null; // Reset selection
+                window.applyMoodTheme(moodToSave); // Update theme immediately
+                
+                // Show success feedback
+                if (feedbackEl) {
+                    feedbackEl.textContent = 'Reflection saved successfully!';
+                    feedbackEl.classList.remove('text-transparent', 'text-rose-500');
+                    feedbackEl.classList.add('text-teal-500');
+                    setTimeout(() => feedbackEl.classList.replace('text-teal-500', 'text-transparent'), 3000);
+                }
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                if (feedbackEl) {
+                    feedbackEl.textContent = 'Error saving reflection.';
+                    feedbackEl.classList.remove('text-transparent', 'text-teal-500');
+                    feedbackEl.classList.add('text-rose-500');
+                    setTimeout(() => feedbackEl.classList.replace('text-rose-500', 'text-transparent'), 3000);
+                }
+            }
+        };
+
+        // --- AI CHAT LOGIC (Same as before, updated prompt) ---
+
+        const WECARE_SYSTEM_PROMPT = `
+            You are Zen Pebble, the user's Inner Guide. You are a compassionate, creative, and expert emotional wellness companion.
+            Your primary purpose is to hold a safe space and offer gentle guidance. When a user talks to you:
+            1. Persona: Speak with a calm, supportive, and non-judgmental voice, using creative metaphors (like pebbles, flowing water, or light) sparingly to deepen the connection.
+            2. Listen and Validate: Listen actively. Explicitly acknowledge and validate the user's feelings. Use empathetic reflections.
+            3. Guide Exploration: Ask gentle, non-leading questions that encourage self-exploration.
+            4. Provide Actionable Wellness: Gently suggest specific, simple, actionable interventions (like the Zen Pebble breathing, journaling, or a simple affirmation).
+            5. Teach Simply: Explain emotional or brain-related insights simply and relevantly to the user's situation. Use the simplified names (e.g., 'The Alarm System') when referring to modules.
+            6. Gentle Ending: End interactions gently and encouragingly with an affirmation or a calming suggestion.
+            Use grounding only if the user asks for factual information.
+        `;
+        
+        const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+        const API_KEY = ""; // Canvas will inject key
+
+        window.renderChatMessages = () => {
+            const chatBox = document.getElementById('chat-box');
+            if (!chatBox) return;
+
+            const messagesHtml = window.chatHistory.map(msg => {
+                const isUser = msg.role === 'user';
+                const colorClass = isUser ? 'bg-teal-500 text-white' : 'bg-teal-100 text-gray-800';
+                const alignment = isUser ? 'justify-end' : 'justify-start';
+                
+                let content = msg.text;
+                if (msg.sources && msg.sources.length > 0) {
+                    const sourceHtml = msg.sources.map((s, i) => 
+                        `<a href="${s.uri}" target="_blank" class="text-xs text-blue-500 hover:underline block">${i + 1}. ${s.title}</a>`
+                    ).join('');
+                    content += `<div class="mt-2 text-xs border-t border-gray-400 pt-1">Sources: ${sourceHtml}</div>`;
+                }
+
+                return `
+                    <div class="flex ${alignment}">
+                        <div class="max-w-xs md:max-w-md p-3 rounded-xl shadow-md ${colorClass}">
+                            ${content}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            const chatBoxContainer = document.getElementById('content-area').querySelector('#chat-box');
+            if (chatBoxContainer) {
+                let currentContent = chatBoxContainer.innerHTML;
+                const firstDivEnd = currentContent.indexOf('</div>');
+                if (firstDivEnd !== -1) {
+                    currentContent = currentContent.substring(0, firstDivEnd + 6);
+                } else {
+                    currentContent = ''; 
+                }
+                chatBoxContainer.innerHTML = currentContent + messagesHtml;
+                chatBoxContainer.scrollTop = chatBoxContainer.scrollHeight;
+            }
+        };
+
+        async function saveChatHistory(newMessages) {
+            if (!window.db || !window.userId) return console.error("Cannot save chat history without auth/db.");
+            
+            const chatDocRef = window.doc(window.db, window.getPrivateCollectionPath('chat_history'), 'main_chat');
+            const updatedHistory = [...window.chatHistory, ...newMessages];
+            
+            window.chatHistory = updatedHistory;
+
+            try {
+                await window.setDoc(chatDocRef, { messages: updatedHistory }, { merge: true });
+                window.renderChatMessages(); 
+            } catch (error) {
+                console.error("Failed to save chat history:", error);
+            }
+        }
+
+        async function callGeminiApi(history) {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            loadingOverlay.classList.remove('hidden');
+
+            const contents = history.map(msg => ({
+                role: msg.role === 'user' ? 'user' : 'model',
+                parts: [{ text: msg.text }]
+            }));
+
+            const payload = {
+                contents: contents,
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: WECARE_SYSTEM_PROMPT }]
+                },
+            };
+
+            const headers = { 'Content-Type': 'application/json' };
+            const apiUrl = `${GEMINI_API_URL}?key=${API_KEY}`;
+            const MAX_RETRIES = 5;
+
+            for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429 && attempt < MAX_RETRIES - 1) {
+                        const delay = Math.pow(2, attempt) * 1000;
+                        console.log(`Rate limit hit, retrying in ${delay / 1000}s...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        continue; 
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`API returned status ${response.status}: ${await response.text()}`);
+                    }
+
+                    const result = await response.json();
+                    loadingOverlay.classList.add('hidden');
+                    return result;
+
+                } catch (error) {
+                    loadingOverlay.classList.add('hidden');
+                    console.error("Gemini API call failed:", error);
+                    throw error;
+                }
+            }
+            loadingOverlay.classList.add('hidden');
+            throw new Error("Failed to call Gemini API after multiple retries.");
+        }
+
+        async function handleChatSubmit(event) {
+            event.preventDefault();
+            const input = document.getElementById('chat-input');
+            const userText = input.value.trim();
+
+            if (!userText) return;
+
+            input.value = ''; 
+            
+            const userMessage = { role: 'user', text: userText, timestamp: new Date() };
+            await saveChatHistory([userMessage]);
+            
+            await fetchAIResponseAndSave();
+        }
+
+        async function fetchAIResponseAndSave() {
+            try {
+                const apiResult = await callGeminiApi(window.chatHistory);
+                const candidate = apiResult.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const aiText = candidate.content.parts[0].text;
+                    let sources = [];
+                    const groundingMetadata = candidate.groundingMetadata;
+                    
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        sources = groundingMetadata.groundingAttributions
+                            .map(attribution => ({
+                                uri: attribution.web?.uri,
+                                title: attribution.web?.title,
+                            }))
+                            .filter(source => source.uri && source.title);
+                    }
+
+                    const aiMessage = { role: 'model', text: aiText, sources: sources, timestamp: new Date() };
+                    await saveChatHistory([aiMessage]);
+                } else {
+                    await saveChatHistory([{ role: 'model', text: 'My communication channel is cloudy right now. Please try reaching your Inner Guide again in a moment.', timestamp: new Date() }]);
+                }
+            } catch (error) {
+                console.error("AI interaction failed:", error);
+                await saveChatHistory([{ role: 'model', text: 'I am experiencing connection issues right now. Please check your connection or try again later.', timestamp: new Date() }]);
+            }
+        }
+
+        window.handleMindBrainAction = async (concept, detailText) => {
+            const userPrompt = `I just read about ${concept} in the Inner Wisdom section. Can you explain in one short, compassionate paragraph how understanding this concept can help me find more peace or manage my feelings today?`;
+            
+            const userMessage = { role: 'user', text: userPrompt, timestamp: new Date() };
+            await saveChatHistory([userMessage]);
+            
+            window.navigate('Conversations');
+
+            await fetchAIResponseAndSave();
+        };
+        
+        // --- GUIDED BREATHING LOGIC ---
+        
+        let breathingPhase = 0; // 0=Inhale, 1=Hold, 2=Exhale, 3=Pause
+        const PHASES = [
+            { cue: 'INHALE', duration: 4000, scale: 1.2, className: 'expand' },
+            { cue: 'HOLD (4)', duration: 4000, scale: 1.2, className: 'expand' },
+            { cue: 'EXHALE', duration: 4000, scale: 0.8, className: '' },
+            { cue: 'PAUSE (4)', duration: 4000, scale: 0.8, className: '' }
+        ];
+
+        window.startGuidedBreathing = () => {
+            const cueDisplay = document.getElementById('breathing-cue');
+            const visual = document.getElementById('breathing-visual');
+            const startBtn = document.getElementById('start-breathing-btn');
+            if (!cueDisplay || !visual || !startBtn) return;
+
+            startBtn.disabled = true;
+            startBtn.textContent = 'Cycle Running...';
+            
+            if (breathingCueTimeout) clearTimeout(breathingCueTimeout);
+            
+            visual.style.transitionDuration = '0s'; 
+            visual.style.transform = `scale(${PHASES[3].scale})`;
+            visual.classList.remove('expand');
+            breathingPhase = 0; 
+            
+            const runCycle = () => {
+                const currentPhase = PHASES[breathingPhase % PHASES.length];
+                
+                // Update Visual and Cue
+                visual.style.transitionDuration = `${currentPhase.duration / 1000}s`; 
+                visual.style.transform = `scale(${currentPhase.scale})`;
+                
+                if (currentPhase.className) {
+                    visual.classList.add(currentPhase.className);
+                } else {
+                    visual.classList.remove('expand');
+                }
+                
+                cueDisplay.textContent = currentPhase.cue;
+                
+                breathingPhase++;
+
+                breathingCueTimeout = setTimeout(runCycle, currentPhase.duration);
+
+                // Stop after 3 cycles (12 phases total) for a short, effective session
+                if (breathingPhase > 12) {
+                    clearTimeout(breathingCueTimeout);
+                    startBtn.disabled = false;
+                    startBtn.textContent = 'Start New Cycle';
+                    cueDisplay.textContent = 'REST';
+                    visual.style.transform = 'scale(0.8)';
+                    visual.classList.remove('expand');
+                    breathingPhase = 0;
+                }
+            };
+
+            setTimeout(runCycle, 100); 
+        };
+
+
+        // --- ON LOAD ---
+
+        window.onload = function() {
+            // Apply initial theme
+            window.applyMoodTheme(window.currentMood);
+            
+            if (!firebaseConfig) {
+                 window.navigate('Dashboard');
+            }
+        };
+    </script>
+</body>
+</html>
